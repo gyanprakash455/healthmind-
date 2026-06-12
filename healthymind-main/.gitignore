@@ -1,0 +1,27 @@
+# Dependencies
+node_modules
+
+# Next.js
+.next
+out
+build
+
+# Environment
+.env*.local
+.env
+.env.*
+!.env.example
+
+# Deployment metadata
+.vercel
+
+# Logs
+*.log
+
+# Generated local artifacts
+*.tsbuildinfo
+PROJECT_CONTEXT.md
+repomix-output.xml
+
+# OS
+.DS_Store

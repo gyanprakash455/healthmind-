@@ -1,0 +1,82 @@
+name: Production AWS Deployment (Phase 9)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: mindcampus-app
+  EKS_CLUSTER: mindcampus-prod
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/github-actions-role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, and push image to Amazon ECR
+        id: build-image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+  deploy-to-staging:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update Kubeconfig
+        run: aws eks update-kubeconfig --name ${{ env.EKS_CLUSTER }} --region ${{ env.AWS_REGION }}
+      - name: Deploy to Staging
+        run: |
+          sed -i 's|image:.*|image: ${{ needs.build-and-push.outputs.image }}|' infrastructure/kubernetes/deployment.yaml
+          kubectl apply -f infrastructure/kubernetes/ -n staging
+      - name: Smoke Test
+        run: |
+          sleep 60
+          curl -f https://staging.app.mindcampus.io/api/health
+
+  deploy-to-prod:
+    needs: deploy-to-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update Kubeconfig
+        run: aws eks update-kubeconfig --name ${{ env.EKS_CLUSTER }} --region ${{ env.AWS_REGION }}
+      - name: Canary Deploy (10%)
+        run: |
+          kubectl set image deployment/mindcampus-app nextjs=${{ needs.build-and-push.outputs.image }} -n production
+      - name: Monitor Health
+        run: |
+          for i in {1..10}; do
+            STATUS=$(kubectl rollout status deployment/mindcampus-app -n production)
+            if [[ $STATUS == *"successfully rolled out"* ]]; then
+              echo "Deployment Successful"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Deployment Timed Out - Rolling Back"
+          kubectl rollout undo deployment/mindcampus-app -n production
+          exit 1

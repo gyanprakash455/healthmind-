@@ -1,0 +1,33 @@
+# Task List - Final Enterprise Polish
+
+- [x] **Phase 1: Product Clarity**
+    - [x] Create `docs/PRODUCT_STRATEGY.md`
+- [x] **Phase 2: Demo System**
+    - [x] Create `scripts/seed-demo.ts`
+    - [x] Create `docs/DEMO_GUIDE.md`
+- [x] **Phase 3: Sales Pipeline**
+    - [x] Enhance `/api/crm/lead` logic
+    - [x] Create `app/(app)/admin/leads/page.tsx`
+- [x] **Phase 4: Onboarding Optimization**
+    - [x] Modify `app/(app)/onboarding/page.tsx`
+- [x] **Phase 5: Feedback System**
+    - [x] Create `components/feedback/FeedbackOverlay.tsx`
+    - [x] Create `/api/feedback/route.ts`
+    - [x] Create `app/(app)/admin/feedback/page.tsx`
+- [x] **Phase 6: Value Visibility**
+    - [x] Create `app/(app)/admin/roi/page.tsx`
+- [x] **Phase 7: Real User Validation**
+    - [x] Create `docs/PILOT_PROGRAM.md`
+- [x] **Phase 8: Workflow Validation**
+    - [x] Create `docs/WORKFLOWS.md`
+- [x] **Phase 9: Support System**
+    - [x] Create `components/support/SupportCenter.tsx`
+    - [x] Create `docs/SUPPORT_POLICY.md`
+- [x] **Phase 10: Trust & Brand Layer**
+    - [x] Update `app/(marketing)/page.tsx`
+- [x] Performance
+    - [x] Lazy loading for heavy charts (Admin dashboard)
+- [x] Security
+    - [x] API Rate Limiting helper
+- [x] Verification
+    - [x] Final `npm run build` passed
